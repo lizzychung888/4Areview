@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>實習老師的終極複習挑戰賽</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo } = React;
+const I = (e) => ({ className = "" }) => <span className={"inline-block leading-none " + className} style={{ fontSize: /h-8/.test(className) ? "1.8rem" : "1.2rem" }}>{e}</span>;
+const Star = I("⭐"), Coins = I("🪙"), Trophy = I("🏆"), ArrowLeft = I("←"), CheckCircle2 = I("✅"), BookOpen = I("📖"), Sparkles = I("✨"), ChevronDown = I("▼"), RotateCcw = I("🔄");
+
+/* ================= 題庫 ================= */
+const mc = (q, o, a, e) => ({ q, o, a, e });
+const SAME = ["答案相同", "答案不相同"];
+const FEST = ["人生階段", "各行各業", "國家重要節日", "外來文化節日", "全球議題節日"];
+
+const ZONES = [
+  {
+    id: "math", name: "數學王國", sub: "整數四則計算", emoji: "🏰",
+    card: "from-orange-300 to-amber-200", btn: "bg-orange-500 hover:bg-orange-600", ring: "border-orange-400",
+    sheet: [
+      { t: "① 有括號 ( )", b: "括號裡面要先算！" },
+      { t: "② 只有加減，或只有乘除", b: "沒有括號時，由左往右依序算。" },
+      { t: "③ 加減乘除混合", b: "沒有括號時，先乘除、後加減。" },
+    ],
+    levels: [
+      { id: "1-1", title: "觀念快問快答", sub: "答案相不相同？不用硬算！", type: "mc", qs: [
+        mc("60+(120÷4) 與 60+120÷4", SAME, 0, "這題括號本來就是先算除法，所以有沒有括號答案都是 90。"),
+        mc("48÷(3+5) 與 48÷3+5", SAME, 1, "有括號先算 3+5=8，48÷8=6；沒括號先除，48÷3+5=21。"),
+        mc("(52-16)÷4 與 52-16÷4", SAME, 1, "有括號是 36÷4=9；沒括號先除，52-4=48。"),
+      ] },
+      { id: "1-2", title: "計算小達人", sub: "注意計算順序喔", type: "mc", qs: [
+        mc("41-13+7 = ？", ["35", "21", "47"], 0, "只有加減，由左往右：41-13=28，28+7=35。"),
+        mc("90+12×7 = ？", ["174", "714", "184"], 0, "先乘後加：12×7=84，90+84=174。"),
+        mc("200÷(3+5) = ？", ["25", "45", "105"], 0, "括號先算：3+5=8，200÷8=25。"),
+        mc("82-60÷10 = ？", ["76", "22", "12"], 0, "先除後減：60÷10=6，82-6=76。"),
+        mc("180÷3×15 = ？", ["900", "4", "60"], 0, "只有乘除，由左往右：180÷3=60，60×15=900。"),
+      ] },
+      { id: "1-3", title: "生活情境併式", sub: "選出正確的「一個算式」", type: "mc", qs: [
+        mc("一盒壽司 72 元，特價每盒便宜 15 元。媽媽付 100 元買一盒，找回多少元？", ["100-(72-15)=43", "100-72-15=13", "100-72+15=43"], 0, "先算特價 72-15=57，再用 100 去減，要加括號！找 43 元。"),
+        mc("甲班 24 人、乙班 26 人，共要摺 300 個聖誕老公公，每人摺一樣多，每人摺幾個？", ["300÷(24+26)=6", "300÷24+26=38", "300÷24-26"], 0, "先算全部人數 24+26=50，300÷50=6 個。"),
+        mc("一箱雞蛋 170 顆，打破 8 顆，剩下每 6 顆裝一盒，可裝幾盒？", ["(170-8)÷6=27", "170-8÷6=169", "170÷6-8=20"], 0, "先算剩下 170-8=162，162÷6=27 盒。"),
+      ] },
+    ],
+  },
+  {
+    id: "chi", name: "環遊世界", sub: "請到我的家鄉來", emoji: "🌍",
+    card: "from-sky-300 to-cyan-200", btn: "bg-sky-500 hover:bg-sky-600", ring: "border-sky-400",
+    sheet: [
+      { t: "🇹🇭 泰國", b: "千佛之國、水上市場。" },
+      { t: "🇪🇬 埃及", b: "五千年古國、金字塔、尼羅河。" },
+      { t: "🇳🇱 荷蘭", b: "地勢低窪、築堤防潮、風車排水、木鞋。" },
+      { t: "✏️ 易混淆字", b: "堤（河堤）、提（提醒）、題（題目）；埃（埃及）、唉（唉聲嘆氣）、挨（挨家挨戶）。" },
+      { t: "✨ 句型魔法", b: "因果複句：因為…所以…　目的複句：為了…" },
+    ],
+    levels: [
+      { id: "2-1", title: "國字偵探社", sub: "選出正確的字", type: "mc", qs: [
+        mc("里長（　）家（　）戶探訪", ["挨", "唉", "埃"], 0, "挨家挨戶：一家接著一家。"),
+        mc("旅程取消讓他（　）聲嘆氣", ["挨", "唉", "埃"], 1, "唉聲嘆氣：因為難過而嘆氣。"),
+        mc("今年車賽在（　）及舉辦", ["挨", "唉", "埃"], 2, "埃及是五千年古國。"),
+        mc("修築河（　）", ["堤", "提", "題"], 0, "河堤：防止河水氾濫的建築。"),
+        mc("（　）醒妹妹飯前洗手", ["堤", "提", "題"], 1, "提醒：用話提示別人。"),
+        mc("看清（　）目重點", ["堤", "提", "題"], 2, "題目：要回答的問題。"),
+      ] },
+      { id: "2-2", title: "反義詞配對樂", sub: "點左邊，再點右邊", type: "match", pairs: [["華麗", "樸素"], ["清靜", "熱鬧"]],
+        extra: [
+          mc("公主的禮服非常（　）；村民的衣服卻很（　）。", ["華麗／樸素", "樸素／華麗", "熱鬧／清靜"], 0, "華麗 ↔ 樸素，意思相反。"),
+          mc("圖書館裡很（　），夜市裡很（　）。", ["熱鬧／清靜", "清靜／熱鬧", "華麗／樸素"], 1, "清靜 ↔ 熱鬧，意思相反。"),
+        ] },
+      { id: "2-3", title: "句子修改大師", sub: "連接詞用錯了，換成哪個？", type: "mc", qs: [
+        mc("姑姑覺得排隊買電影票很浪費時間，「因為」選擇線上訂票。要改成？", ["所以", "為了", "除了"], 0, "前面是原因、後面是結果，用「所以」。"),
+        mc("這條快速道路，當初就是「除了」紓解科學園區的交通而建造的。要改成？", ["因為", "為了", "所以"], 1, "說明目的，用「為了」。"),
+      ] },
+      { id: "2-4", title: "文化小百科", sub: "課文閱讀理解", type: "mc", qs: [
+        mc("為什麼課文介紹不同國家，都說「請到我的家鄉來」？", ["把世界看成地球村，用親切的口吻歡迎大家認識多元文化", "因為每個國家都想賣東西給遊客", "因為作者想搬到別的國家住"], 0, "地球村的想法：大家都是鄰居，歡迎彼此認識。"),
+        mc("荷蘭地勢低窪，人們用什麼方法排水？", ["風車", "金字塔", "水上市場"], 0, "荷蘭築堤防潮，並用風車排水。"),
+      ] },
+    ],
+  },
+  {
+    id: "soc", name: "時光旅行", sub: "現代的節日", emoji: "🎉",
+    card: "from-pink-300 to-rose-200", btn: "bg-pink-500 hover:bg-pink-600", ring: "border-pink-400",
+    sheet: [
+      { t: "👶 人生階段", b: "兒童節 4/4、青年節 3/29、母親節、父親節。" },
+      { t: "👷 各行各業", b: "勞動節 5/1、警察節、教師節：感謝各行業的付出。" },
+      { t: "🇹🇼 國家重要節日", b: "開國紀念日 1/1、和平紀念日 2/28、國慶日 10/10。" },
+      { t: "💦 外來文化節日", b: "潑水節（4 月中旬）、耶誕節 12/25：尊重多元文化。" },
+      { t: "🌏 全球議題節日", b: "世界地球日、世界閱讀日：重視環境與閱讀並付諸行動。" },
+    ],
+    levels: [
+      { id: "3-1", title: "節日分類大考驗", sub: "它屬於哪一類？", type: "mc", qs: [
+        mc("5/1 勞動節", FEST, 1, "感謝各行各業的付出。"),
+        mc("2/28 和平紀念日", FEST, 2, "了解歷史，珍惜民主與安定。"),
+        mc("3/29 青年節", FEST, 0, "青年階段的身分與責任。"),
+        mc("潑水節", FEST, 3, "新住民把家鄉節日帶來台灣。"),
+        mc("世界地球日", FEST, 4, "喚起大家重視環境議題。"),
+      ] },
+      { id: "3-2", title: "節日日期連連看", sub: "點節日，再點日期", type: "match", pairs: [["開國紀念日", "1月1日"], ["和平紀念日", "2月28日"], ["青年節", "3月29日"], ["兒童節", "4月4日"], ["勞動節", "5月1日"], ["國慶日", "10月10日"]] },
+      { id: "3-3", title: "節日意義小偵探", sub: "情境選擇題", type: "mc", qs: [
+        mc("每年 5 月 1 日「勞動節」主要是為了什麼？", ["感謝各行各業勞工朋友的辛勞付出與貢獻", "讓大家放假去玩", "慶祝國家成立"], 0, "勞動節是向辛苦工作的人說謝謝。"),
+        mc("2 月 28 日「和平紀念日」帶給我們什麼啟示？", ["了解國家歷史，記取過去衝突的教訓，更珍惜現今的民主與安定", "只要記得放假", "和我們的生活沒有關係"], 0, "認識歷史，才會珍惜和平。"),
+        mc("新住民朋友把家鄉的「潑水節」帶到台灣，我們應該抱持什麼態度？", ["感受與欣賞不同文化，尊重多元文化", "覺得很奇怪，不要參加", "叫他們不要過這個節日"], 0, "尊重、欣賞，大家一起學習。"),
+        mc("訂定「世界地球日」與「世界閱讀日」的主要目的是什麼？", ["引起大家對重要議題的重視，並用實際行動落實在生活中", "只是多一個節日", "讓商店打折"], 0, "知道還不夠，要做到才是真的！"),
+      ] },
+    ],
+  },
+];
+
+const MAX_PTS = ZONES.flatMap((z) => z.levels).reduce((s, l) => s + (l.qs ? l.qs.length : l.pairs.length + (l.extra ? l.extra.length : 0)) * 10, 0);
+const CHEER_OK = ["太棒了！", "答對囉！", "你好厲害！", "完美！"];
+
+/* ================= 小元件 ================= */
+function Confetti({ k }) {
+  const bits = useMemo(() => Array.from({ length: 26 }, (_, i) => ({ l: Math.random() * 100, d: Math.random() * 0.5, e: ["⭐", "🎉", "✨", "🎊", "🪙"][i % 5] })), [k]);
+  if (!k) return null;
+  return (
+    <div key={k} className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+      <style>{`@keyframes rqfall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(105vh) rotate(540deg)}}@keyframes rqpop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}`}</style>
+      {bits.map((b, i) => (
+        <span key={i} className="absolute text-3xl" style={{ left: b.l + "%", top: 0, animation: `rqfall 1.6s ${b.d}s ease-in forwards` }}>{b.e}</span>
+      ))}
+    </div>
+  );
+}
+
+function Feedback({ ok, text }) {
+  return (
+    <div style={{ animation: "rqpop .25s" }} className={`mt-4 rounded-2xl p-4 text-lg font-bold ${ok ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+      {ok ? "🎉 " + CHEER_OK[text.length % 4] : "💡 差一點點，沒關係！再試一次～"}
+      <div className="mt-1 text-base font-medium">{text}</div>
+    </div>
+  );
+}
+
+/* ================= 選擇題 ================= */
+function MC({ qs, onAward, onDone }) {
+  const [i, setI] = useState(0);
+  const [wrong, setWrong] = useState([]);
+  const [ok, setOk] = useState(false);
+  const [boom, setBoom] = useState(0);
+  const q = qs[i];
+  const pick = (n) => {
+    if (ok || wrong.includes(n)) return;
+    if (n === q.a) { setOk(true); setBoom((b) => b + 1); onAward(wrong.length ? "late" : "first"); }
+    else { if (!wrong.length) onAward("miss"); setWrong([...wrong, n]); }
+  };
+  const next = () => { if (i + 1 < qs.length) { setI(i + 1); setWrong([]); setOk(false); } else onDone(); };
+  return (
+    <div>
+      <Confetti k={boom} />
+      <div className="mb-2 text-sm font-bold text-slate-500">第 {i + 1} / {qs.length} 題</div>
+      <div className="rounded-3xl bg-white p-5 shadow-lg">
+        <p className="text-2xl font-black leading-relaxed text-slate-800">{q.q}</p>
+        <div className="mt-4 grid gap-3">
+          {q.o.map((t, n) => (
+            <button key={n} onClick={() => pick(n)} disabled={ok && n !== q.a}
+              className={`rounded-2xl border-4 px-4 py-4 text-left text-xl font-bold transition active:scale-95 ${
+                ok && n === q.a ? "border-green-500 bg-green-100" : wrong.includes(n) ? "border-amber-300 bg-amber-50 text-slate-400 line-through" : "border-sky-200 bg-sky-50 hover:bg-sky-100"}`}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {(ok || wrong.length > 0) && <Feedback ok={ok} text={q.e} />}
+        {ok && <button onClick={next} className="mt-4 w-full rounded-2xl bg-green-500 py-4 text-xl font-black text-white hover:bg-green-600">{i + 1 < qs.length ? "下一題 ➜" : "完成這一關 ✅"}</button>}
+      </div>
+    </div>
+  );
+}
+
+/* ================= 配對題 ================= */
+function Match({ pairs, onAward, onDone }) {
+  const right = useMemo(() => pairs.map((p) => p[1]).sort(() => Math.random() - 0.5), [pairs]);
+  const [sel, setSel] = useState(null);
+  const [done, setDone] = useState([]);
+  const [slip, setSlip] = useState([]);
+  const [msg, setMsg] = useState("");
+  const [boom, setBoom] = useState(0);
+  const clickR = (r) => {
+    if (sel === null || done.includes(r)) return;
+    const l = pairs[sel];
+    if (l[1] === r) {
+      setDone([...done, r]); setBoom((b) => b + 1); setMsg(`✅ ${l[0]} ↔ ${r}，配對成功！`);
+      onAward(slip.includes(sel) ? "late" : "first"); setSel(null);
+    } else {
+      if (!slip.includes(sel)) { onAward("miss"); setSlip([...slip, sel]); }
+      setMsg("💡 不是這個喔，再想想看～");
+    }
+  };
+  const all = done.length === pairs.length;
+  return (
+    <div className="rounded-3xl bg-white p-5 shadow-lg">
+      <Confetti k={boom} />
+      <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-3">
+          {pairs.map((p, n) => (
+            <button key={n} disabled={done.includes(p[1])} onClick={() => { setSel(n); setMsg(""); }}
+              className={`rounded-2xl border-4 px-2 py-4 text-xl font-black active:scale-95 ${done.includes(p[1]) ? "border-green-400 bg-green-100 text-green-700" : sel === n ? "border-orange-400 bg-orange-100" : "border-sky-200 bg-sky-50"}`}>{p[0]}</button>
+          ))}
+        </div>
+        <div className="grid gap-3">
+          {right.map((r) => (
+            <button key={r} disabled={done.includes(r)} onClick={() => clickR(r)}
+              className={`rounded-2xl border-4 px-2 py-4 text-xl font-black active:scale-95 ${done.includes(r) ? "border-green-400 bg-green-100 text-green-700" : "border-pink-200 bg-pink-50"}`}>{r}</button>
+          ))}
+        </div>
+      </div>
+      {msg && <div className="mt-4 rounded-2xl bg-yellow-50 p-3 text-lg font-bold text-slate-700">{msg}</div>}
+      {all && <button onClick={onDone} className="mt-4 w-full rounded-2xl bg-green-500 py-4 text-xl font-black text-white hover:bg-green-600">完成這一關 ✅</button>}
+    </div>
+  );
+}
+
+/* ================= 主程式 ================= */
+function App() {
+  const [scr, setScr] = useState("map");
+  const [zi, setZi] = useState(0);
+  const [lv, setLv] = useState(null);
+  const [phase, setPhase] = useState(0); // 配對關卡有附加題時：0 配對、1 附加題
+  const [done, setDone] = useState({});
+  const [pts, setPts] = useState(0);
+  const [stars, setStars] = useState(0);
+  const [coins, setCoins] = useState(0);
+  const [open, setOpen] = useState(null);
+  const [name, setName] = useState("");
+  const zone = ZONES[zi];
+  const total = ZONES.reduce((s, z) => s + z.levels.length, 0);
+  const finished = Object.keys(done).length;
+
+  const award = (k) => {
+    if (k === "first") { setPts((p) => p + 10); setStars((s) => s + 1); setCoins((c) => c + 5); }
+    else if (k === "late") setCoins((c) => c + 2);
+    else setCoins((c) => c + 1);
+  };
+  const finish = () => {
+    if (lv.type === "match" && lv.extra && phase === 0) { setPhase(1); return; }
+    const nd = { ...done, [lv.id]: true };
+    setDone(nd); setLv(null); setPhase(0);
+    setScr(Object.keys(nd).length === total ? "cert" : "zone");
+  };
+  const reset = () => { setDone({}); setPts(0); setStars(0); setCoins(0); setScr("map"); setLv(null); };
+  const ratio = pts / MAX_PTS;
+  const title = ratio >= 0.9 ? "🏆 全能小博士" : ratio >= 0.7 ? "🌟 閃亮小英雄" : "🌱 努力小種子";
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-yellow-100 via-orange-50 to-sky-100 font-sans text-slate-800">
+      <header className="sticky top-0 z-40 bg-orange-500 px-4 py-3 text-white shadow-lg">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
+          <h1 className="text-lg font-black sm:text-2xl">🎒 實習老師的終極複習挑戰賽</h1>
+          <div className="flex shrink-0 gap-2 text-lg font-black">
+            <span className="flex items-center gap-1 rounded-full bg-white/25 px-3 py-1"><Star className="h-5 w-5 fill-yellow-300 text-yellow-300" />{stars}</span>
+            <span className="flex items-center gap-1 rounded-full bg-white/25 px-3 py-1"><Coins className="h-5 w-5 text-yellow-200" />{coins}</span>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl p-4">
+        {scr === "map" && (
+          <div>
+            <div className="my-4 text-center">
+              <div className="text-5xl">🗺️</div>
+              <h2 className="mt-2 text-3xl font-black text-orange-600">四年級實習畢業大挑戰</h2>
+              <p className="mt-1 text-lg font-bold text-slate-600">闖過三個王國，領取畢業證書！（{finished} / {total} 關）</p>
+            </div>
+            <div className="grid gap-4">
+              {ZONES.map((z, n) => {
+                const c = z.levels.filter((l) => done[l.id]).length;
+                return (
+                  <button key={z.id} onClick={() => { setZi(n); setScr("zone"); }}
+                    className={`flex items-center gap-4 rounded-3xl bg-gradient-to-r ${z.card} p-5 text-left shadow-lg transition active:scale-95 hover:scale-[1.02]`}>
+                    <span className="text-6xl">{z.emoji}</span>
+                    <span className="flex-1">
+                      <span className="block text-2xl font-black">{z.name}</span>
+                      <span className="block text-lg font-bold text-slate-700">{z.sub}</span>
+                      <span className="mt-2 block h-3 overflow-hidden rounded-full bg-white/60"><span className="block h-full rounded-full bg-green-500" style={{ width: (c / z.levels.length) * 100 + "%" }} /></span>
+                    </span>
+                    <span className="text-xl font-black">{c}/{z.levels.length}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {finished === total && <button onClick={() => setScr("cert")} className="mt-5 w-full rounded-2xl bg-purple-500 py-4 text-xl font-black text-white">🎓 領取畢業證書</button>}
+          </div>
+        )}
+
+        {scr === "zone" && !lv && (
+          <div>
+            <button onClick={() => setScr("map")} className="mb-3 flex items-center gap-1 rounded-full bg-white px-4 py-2 font-bold shadow"><ArrowLeft className="h-5 w-5" />回地圖</button>
+            <h2 className="text-3xl font-black">{zone.emoji} {zone.name}：{zone.sub}</h2>
+            <h3 className="mt-4 mb-2 flex items-center gap-2 text-xl font-black"><BookOpen className="h-6 w-6" />重點小抄（點一下展開）</h3>
+            <div className="grid gap-2">
+              {zone.sheet.map((s, n) => (
+                <button key={n} onClick={() => setOpen(open === zone.id + n ? null : zone.id + n)} className={`rounded-2xl border-4 bg-yellow-50 p-3 text-left ${zone.ring}`}>
+                  <span className="flex items-center justify-between text-lg font-black">{s.t}<ChevronDown className={`h-5 w-5 transition ${open === zone.id + n ? "rotate-180" : ""}`} /></span>
+                  {open === zone.id + n && <span className="mt-1 block text-lg font-medium">{s.b}</span>}
+                </button>
+              ))}
+            </div>
+            <h3 className="mt-6 mb-2 flex items-center gap-2 text-xl font-black"><Sparkles className="h-6 w-6" />闖關挑戰</h3>
+            <div className="grid gap-3">
+              {zone.levels.map((l) => (
+                <button key={l.id} onClick={() => { setLv(l); setPhase(0); }} className={`flex items-center justify-between rounded-2xl p-4 text-left text-white shadow-md active:scale-95 ${zone.btn}`}>
+                  <span><span className="block text-xl font-black">關卡 {l.id}　{l.title}</span><span className="block font-medium opacity-90">{l.sub}</span></span>
+                  {done[l.id] ? <CheckCircle2 className="h-8 w-8" /> : <span className="text-2xl">▶</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {scr === "zone" && lv && (
+          <div>
+            <button onClick={() => { setLv(null); setPhase(0); }} className="mb-3 flex items-center gap-1 rounded-full bg-white px-4 py-2 font-bold shadow"><ArrowLeft className="h-5 w-5" />離開關卡</button>
+            <h2 className="mb-3 text-2xl font-black">關卡 {lv.id}　{lv.title}</h2>
+            {lv.type === "mc" && <MC key={lv.id} qs={lv.qs} onAward={award} onDone={finish} />}
+            {lv.type === "match" && phase === 0 && <Match key={lv.id} pairs={lv.pairs} onAward={award} onDone={finish} />}
+            {lv.type === "match" && phase === 1 && <MC key={lv.id + "x"} qs={lv.extra} onAward={award} onDone={finish} />}
+          </div>
+        )}
+
+        {scr === "cert" && (
+          <div className="py-4">
+            <Confetti k={1} />
+            <div className="rounded-3xl border-8 border-double border-yellow-400 bg-yellow-50 p-6 text-center shadow-2xl">
+              <div className="text-6xl">🎓</div>
+              <h2 className="mt-2 text-3xl font-black text-orange-600">實習畢業紀念證書</h2>
+              <label className="mt-4 block text-lg font-bold">請輸入名字：
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="小朋友的名字" className="ml-2 w-44 rounded-xl border-4 border-orange-200 px-3 py-1 text-center text-xl" />
+              </label>
+              <p className="mt-4 text-2xl font-black">{name || "小朋友"} 同學</p>
+              <p className="mt-2 text-xl font-bold">總得分 <span className="text-3xl text-pink-600">{pts}</span> / {MAX_PTS}　⭐ {stars}　🪙 {coins}</p>
+              <p className="mt-3 text-2xl font-black text-purple-600">榮獲稱號：{title}</p>
+              <p className="mx-auto mt-4 max-w-md rounded-2xl bg-white p-4 text-left text-lg leading-relaxed">
+                親愛的 {name || "小朋友"}：謝謝你們這段時間的陪伴，讓老師學到好多！你們的笑容和努力，是老師最珍貴的回憶。願你們永遠保持好奇、勇敢學習，帶著自信走向每一個新挑戰。老師永遠為你們加油！💛<br /><span className="mt-2 block text-right font-bold">—— 你們的實習老師</span>
+              </p>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <button onClick={() => setScr("map")} className="rounded-2xl bg-sky-500 py-3 text-lg font-black text-white">回地圖</button>
+              <button onClick={reset} className="flex items-center justify-center gap-2 rounded-2xl bg-orange-500 py-3 text-lg font-black text-white"><RotateCcw className="h-5 w-5" />再玩一次</button>
+            </div>
+          </div>
+        )}
+      </main>
+      <footer className="p-4 text-center text-sm font-bold text-slate-500"><Trophy className="mr-1 inline h-4 w-4" />加油！每一關都是新的冒險</footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
